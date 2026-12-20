@@ -2,7 +2,7 @@
 
 Для системы «Копилка целей» (GoalJar)
 
-Версия 1.1
+Версия 1.2
 
 Подготовил(а): IDSsssss
 
@@ -93,9 +93,7 @@
 - **Адресуемые требования SRS:** REQ-INT-001, REQ-SEC-001, CON-04.
 - **Описание:** Пользователь взаимодействует с настольным приложением. Все данные хранятся локально. Сетевые соединения отсутствуют.
 
-```
 Пользователь ➔ Приложение GoalJar (UI + Services + Repositories) ➔ Локальная БД SQLite
-```
 
 ---
 
@@ -126,33 +124,29 @@
 - **Адресуемые требования SRS:** REQ-REL-001, REQ-REL-003.
 - **Описание:** Реляционная структура данных.
 
-```sql
-CREATE TABLE goal (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    target_amount NUMERIC NOT NULL,
-    target_date DATE NOT NULL,
-    category TEXT,
-    archived BOOLEAN DEFAULT 0
-);
+Сущности и их атрибуты:
 
-CREATE TABLE deposit (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    goal_id INTEGER NOT NULL,
-    amount NUMERIC NOT NULL,
-    deposit_date DATE NOT NULL,
-    comment TEXT,
-    FOREIGN KEY(goal_id) REFERENCES goal(id) ON DELETE CASCADE
-);
+**Goal (цель)**
+- `id` — целочисленный первичный ключ, автоинкремент.
+- `name` — название цели, строка, обязательное.
+- `target_amount` — целевая сумма, денежный тип NUMERIC, обязательное.
+- `target_date` — дата достижения, тип DATE, обязательное.
+- `category` — категория, строка, опциональное.
+- `archived` — признак архивации, логический, по умолчанию false.
 
-CREATE TABLE excluded_month (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    goal_id INTEGER NOT NULL,
-    month TEXT NOT NULL, -- YYYY-MM
-    FOREIGN KEY(goal_id) REFERENCES goal(id) ON DELETE CASCADE,
-    UNIQUE(goal_id, month)
-);
-```
+**Deposit (пополнение)**
+- `id` — целочисленный первичный ключ, автоинкремент.
+- `goal_id` — внешний ключ на Goal, обязательное; при удалении цели связанные пополнения удаляются каскадно.
+- `amount` — сумма пополнения, денежный тип NUMERIC, обязательное.
+- `deposit_date` — дата пополнения, тип DATE, обязательное.
+- `comment` — комментарий, строка, опциональное.
+
+**ExcludedMonth (исключённый месяц)**
+- `id` — целочисленный первичный ключ, автоинкремент.
+- `goal_id` — внешний ключ на Goal, обязательное; при удалении цели удаляется каскадно.
+- `month` — месяц в формате `YYYY-MM`, строка, обязательное; пара (`goal_id`, `month`) уникальна.
+
+Связи: Goal 1 — N Deposit; Goal 1 — N ExcludedMonth. Удаление Goal каскадно удаляет связанные Deposit и ExcludedMonth.
 
 ---
 
@@ -183,27 +177,19 @@ CREATE TABLE excluded_month (
 ### 3.7 VIEW-ALG: Алгоритм расчета прогноза
 - **ID:** VIEW-ALG-001
 - **Адресуемые требования SRS:** REQ-FUNC-004, REQ-FUNC-013, REQ-REL-003.
-- **Псевдокод алгоритма:**
+- **Описание:** Алгоритм расчёта ежемесячного взноса.
 
-```java
-public BigDecimal calculateMonthlyPlan(Goal goal, List<Deposit> deposits) {
-    BigDecimal accumulated = deposits.stream().map(Deposit::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-    BigDecimal remaining = goal.getTargetAmount().subtract(accumulated);
-    if (remaining.compareTo(BigDecimal.ZERO) <= 0) return BigDecimal.ZERO;
+Шаги алгоритма:
+1. Суммировать все пополнения по цели и получить накопленную сумму (`BigDecimal`).
+2. Вычислить остаток: целевая сумма минус накопленная.
+3. Если остаток меньше или равен нулю — вернуть ноль (цель достигнута).
+4. Вычислить общее число месяцев между текущим месяцем и месяцем целевой даты.
+5. Отфильтровать исключённые месяцы: учитываются только месяцы не раньше текущего и не позже целевой даты.
+6. Вычислить число активных месяцев = общее число месяцев минус число исключённых.
+7. Если активных месяцев меньше или равно нулю — вернуть пустой результат и показать предупреждение «Нет активных месяцев до целевой даты».
+8. Иначе разделить остаток на число активных месяцев с точностью 2 знака и округлением HALF_UP.
 
-    long totalMonths = ChronoUnit.MONTHS.between(YearMonth.now(), YearMonth.from(goal.getTargetDate()));
-    long excluded = goal.getExcludedMonths().stream()
-        .filter(m -> !m.isBefore(YearMonth.now()) && !m.isAfter(YearMonth.from(goal.getTargetDate())))
-        .count();
-    long activeMonths = totalMonths - excluded;
-
-    if (activeMonths <= 0) {
-        return null; // Показать предупреждение "Нет активных месяцев"
-    }
-
-    return remaining.divide(BigDecimal.valueOf(activeMonths), 2, RoundingMode.HALF_UP);
-}
-```
+Процент прогресса вычисляется как отношение накопленной суммы к целевой, умноженное на 100, с округлением до 1 знака (HALF_UP).
 
 ---
 
