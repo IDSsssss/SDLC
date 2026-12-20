@@ -2,7 +2,7 @@
 
 Для системы «Копилка целей» (GoalJar)
 
-Версия 1.0 
+Версия 1.1
 
 Подготовил(а): IDSsssss
 
@@ -70,7 +70,7 @@
 | Стейкхолдер | Ключевые интересы и задачи | Адресующие проектные представления (Views) |
 |-------------|----------------------------|---------------------------------------------|
 | **Заказчик (Product Owner)** | Точность прогноза с учётом исключённых месяцев, мотивация пользователя (вехи) | VIEW-CTX, VIEW-ALG, VIEW-STAT |
-| **Пользователи** | Быстрый запуск, локальная безопасность, наглядный прогресс | VIEW-INTF, VIEW-SEQ, VIEW-RES |
+| **Пользователи** | Быстрый запуск, локальная безопасность, наглядный прогресс | VIEW-INTF, VIEW-SEQ, VIEW-PAT |
 | **Команда разработки** | Модульность, разделение ответственности, четкие контракты | VIEW-COMP, VIEW-LOG, VIEW-PAT |
 
 ### 2.2 Выбранные точки зрения (9 Viewpoints)
@@ -93,7 +93,9 @@
 - **Адресуемые требования SRS:** REQ-INT-001, REQ-SEC-001, CON-04.
 - **Описание:** Пользователь взаимодействует с настольным приложением. Все данные хранятся локально. Сетевые соединения отсутствуют.
 
+```
 Пользователь ➔ Приложение GoalJar (UI + Services + Repositories) ➔ Локальная БД SQLite
+```
 
 ---
 
@@ -114,8 +116,8 @@
 - **Адресуемые требования SRS:** REQ-MAINT-001.
 - **Описание:** Приложение строго разделено на три слоя:
   1. **UI Layer:** Экраны (`MainScreen`, `GoalScreen`, `GoalForm`).
-  2. **Service Layer:** Бизнес-логика (`GoalService`, `DepositService`, `ProgressCalculator`).
-  3. **Repository Layer:** Работа с БД (`GoalRepository`, `DepositRepository`).
+  2. **Service Layer:** Бизнес-логика (`GoalService`, `DepositService`, `ProgressCalculator`, `MoneyUtils`).
+  3. **Repository Layer:** Работа с БД (`GoalRepository`, `DepositRepository`, `ExcludedMonthRepository`).
 
 ---
 
@@ -153,6 +155,7 @@ CREATE TABLE excluded_month (
 ```
 
 ---
+
 ### 3.5 VIEW-INTF: Спецификация экранов
 - **ID:** VIEW-INTF-001
 - **Адресуемые требования SRS:** REQ-INT-002, REQ-INT-003, REQ-FUNC-006.
@@ -179,7 +182,7 @@ CREATE TABLE excluded_month (
 
 ### 3.7 VIEW-ALG: Алгоритм расчета прогноза
 - **ID:** VIEW-ALG-001
-- **Адресуемые требования SRS:** REQ-FUNC-004, REQ-FUNC-013.
+- **Адресуемые требования SRS:** REQ-FUNC-004, REQ-FUNC-013, REQ-REL-003.
 - **Псевдокод алгоритма:**
 
 ```java
@@ -198,7 +201,7 @@ public BigDecimal calculateMonthlyPlan(Goal goal, List<Deposit> deposits) {
         return null; // Показать предупреждение "Нет активных месяцев"
     }
 
-    return remaining.divide(BigDecimal.valueOf(activeMonths), 0, RoundingMode.CEILING);
+    return remaining.divide(BigDecimal.valueOf(activeMonths), 2, RoundingMode.HALF_UP);
 }
 ```
 
@@ -235,6 +238,7 @@ public BigDecimal calculateMonthlyPlan(Goal goal, List<Deposit> deposits) {
 | **ADR-001** | Выбор графического фреймворка JavaFX для настольного клиента | proposed | REQ-INT-001, REQ-INT-004, REQ-INT-005 |
 | **ADR-002** | Использование локальной СУБД SQLite для хранения данных | proposed | REQ-INT-006, REQ-REL-001, REQ-SEC-001 |
 | **ADR-003** | Модель учёта исключённых месяцев при расчёте прогноза | proposed | REQ-FUNC-004, REQ-FUNC-013 |
+| **ADR-004** | Использование BigDecimal с режимом округления HALF_UP для денежных расчётов | proposed | REQ-REL-003, CON-05 |
 
 Полные тексты протоколов решений приведены в каталоге `/srs/adr/`.
 
@@ -246,8 +250,30 @@ public BigDecimal calculateMonthlyPlan(Goal goal, List<Deposit> deposits) {
 
 | ID требования SRS | Наименование требования | Реализующее проектное представление SDD |
 |-------------------|-------------------------|------------------------------------------|
-| REQ-INT-001 | Структура главного окна | VIEW-CTX-001, VIEW-COMP-001 |
+| REQ-INT-001 | Структура главного окна | VIEW-CTX-001, VIEW-COMP-001, VIEW-INTF-001 |
+| REQ-INT-002 | Главный экран (сводка) | VIEW-INTF-001, VIEW-PAT-001 |
+| REQ-INT-003 | Форма цели и валидация | VIEW-INTF-001, VIEW-SEQ-001 |
+| REQ-INT-004 | Доступность интерфейса | VIEW-INTF-001, VIEW-PAT-001 |
+| REQ-INT-005 | Разрешение 1024×720 | VIEW-INTF-001 |
 | REQ-INT-006 | Интерфейс локального хранилища | VIEW-INF-001, VIEW-LOG-001 |
+| REQ-INT-007 | Экспорт в CSV | VIEW-INTF-001, VIEW-PAT-001 |
+| REQ-INT-020 | Локальное хранилище без сети | VIEW-CTX-001, VIEW-INF-001 |
+| REQ-INT-021 | API курсов валют (v1.1) | VIEW-CTX-001, VIEW-PAT-001 |
+| REQ-FUNC-001 | Создание цели | VIEW-INTF-001, VIEW-SEQ-001 |
+| REQ-FUNC-002 | Редактирование/удаление цели | VIEW-INTF-001, VIEW-INF-001 |
+| REQ-FUNC-003 | Внесение пополнения | VIEW-SEQ-001, VIEW-INF-001 |
 | REQ-FUNC-004 | Расчёт прогресса и прогноза | VIEW-ALG-001, VIEW-SEQ-001 |
+| REQ-FUNC-005 | Визуализация прогресса и вех | VIEW-INTF-001, VIEW-STAT-001 |
+| REQ-FUNC-006 | Сводный экран | VIEW-INTF-001, VIEW-ALG-001 |
+| REQ-FUNC-007 | История пополнений | VIEW-INTF-001, VIEW-INF-001 |
+| REQ-FUNC-009 | Резервное копирование | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-FUNC-010 | Напоминание о пополнении | VIEW-ALG-001, VIEW-STAT-001 |
 | REQ-FUNC-013 | Исключение месяцев | VIEW-INF-001, VIEW-ALG-001 |
+| REQ-PERF-001 | Время запуска ≤ 3 с | VIEW-PAT-001 |
+| REQ-PERF-002 | Время отклика ≤ 1 с | VIEW-PAT-001 |
+| REQ-REL-001 | Транзакционность записи | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-REL-003 | Корректность денежных расчётов | VIEW-ALG-001, VIEW-INF-001 |
 | REQ-SEC-001 | Локальное хранение без сети | VIEW-CTX-001 |
+| REQ-MAINT-001 | Слоистая архитектура | VIEW-COMP-001, VIEW-LOG-001, VIEW-PAT-001 |
+| REQ-MAINT-002 | Покрытие тестами | VIEW-PAT-001 |
+| REQ-PORT-001 | Поддерживаемые платформы | VIEW-COMP-001, VIEW-PAT-001 |
