@@ -2,7 +2,7 @@
 
 Для системы «Копилка целей» (GoalJar)
 
-Версия 1.0 
+Версия 1.4
 
 Подготовил(а): IDSsssss
 
@@ -28,6 +28,9 @@
   * [3.7 VIEW-ALG: Алгоритм расчета прогноза](#37-view-alg-алгоритм-расчета-прогноза)
   * [3.8 VIEW-STAT: Динамика состояний цели](#38-view-stat-динамика-состояний-цели)
   * [3.9 VIEW-PAT: Архитектурные паттерны](#39-view-pat-архитектурные-паттерны)
+  * [3.10 VIEW-UC: Модель вариантов использования](#310-view-uc-модель-вариантов-использования)
+  * [3.11 VIEW-ACT: Диаграмма активности](#311-view-act-диаграмма-активности)
+  * [3.12 VIEW-SEQ-DYN: Диаграмма последовательности](#312-view-seq-dyn-диаграмма-последовательности)
 * [4. Архитектурные решения (ADR Summary)](#4-архитектурные-решения-adr-summary)
 * [5. Приложения](#5-приложения)
 
@@ -36,7 +39,7 @@
 ## 1. Введение
 
 ### 1.1 Назначение документа
-Настоящий документ Software Design Description (SDD) представляет архитектурное и детальное проектное описание программного продукта «Копилка целей» (GoalJar). Документ разработан в соответствии со стандартом IEEE 1016-2009 и определяет **КАК** реализуются требования, зафиксированные в согласованном документе SRS v0.3.
+Настоящий документ Software Design Description (SDD) представляет архитектурное и детальное проектное описание программного продукта «Копилка целей» (GoalJar). Документ разработан в соответствии со стандартом IEEE 1016-2009 и определяет **КАК** реализуются требования, зафиксированные в согласованном документе SRS v0.3.2.
 Целевая аудитория: разработчики Desktop (Java/JavaFX), инженеры по качеству (QA), системные администраторы и Заказчик проекта.
 
 ### 1.2 Область применения
@@ -54,12 +57,18 @@
 | DTO | Data Transfer Object — объект передачи данных между слоями |
 | UI | User Interface — пользовательский интерфейс |
 | SQLite | Встраиваемая реляционная СУБД |
+| UC | Use Case — вариант использования (прецедент) |
+| FURPS+ | Модель классификации нефункциональных требований |
 
 ### 1.4 Ссылки
 1. IEEE Std 1016-2009: IEEE Standard for Information Technology — Systems Design — Software Design Descriptions.
 2. ISO/IEC/IEEE 42010:2011: Systems and software engineering — Architecture description.
-3. SRS: «Копилка целей», Спецификация требований к ПО v0.3 (`/srs/srs.md`).
+3. SRS: «Копилка целей», Спецификация требований к ПО v0.3.2 (`/srs/srs.md`).
 4. ADR: Протоколы архитектурных решений (`/srs/adr/`).
+5. Глоссарий проекта (`/docs/glossary.md`).
+6. Дополнительные спецификации FURPS+ (`/docs/supplementary-specifications.md`).
+7. Описания прецедентов (`/docs/use-cases/`).
+8. UML-диаграммы (`/docs/diagrams/`).
 
 ---
 
@@ -69,11 +78,11 @@
 
 | Стейкхолдер | Ключевые интересы и задачи | Адресующие проектные представления (Views) |
 |-------------|----------------------------|---------------------------------------------|
-| **Заказчик (Product Owner)** | Точность прогноза с учётом исключённых месяцев, мотивация пользователя (вехи) | VIEW-CTX, VIEW-ALG, VIEW-STAT |
-| **Пользователи** | Быстрый запуск, локальная безопасность, наглядный прогресс | VIEW-INTF, VIEW-SEQ, VIEW-RES |
-| **Команда разработки** | Модульность, разделение ответственности, четкие контракты | VIEW-COMP, VIEW-LOG, VIEW-PAT |
+| **Заказчик (Product Owner)** | Точность прогноза с учётом исключённых месяцев, мотивация пользователя (вехи) | VIEW-CTX, VIEW-ALG, VIEW-STAT, VIEW-UC |
+| **Пользователи** | Быстрый запуск, локальная безопасность, наглядный прогресс | VIEW-INTF, VIEW-SEQ-DYN, VIEW-PAT |
+| **Команда разработки** | Модульность, разделение ответственности, четкие контракты | VIEW-COMP, VIEW-LOG, VIEW-PAT, VIEW-ACT |
 
-### 2.2 Выбранные точки зрения (9 Viewpoints)
+### 2.2 Выбранные точки зрения (12 Viewpoints)
 1. **Context** — внешние границы (локальное приложение).
 2. **Composition** — слои и модули.
 3. **Logical** — доменные классы и сервисы.
@@ -83,6 +92,9 @@
 7. **Algorithm** — логика вычисления прогноза.
 8. **State Dynamics** — статус цели (Активна, Достигнута, Просрочена).
 9. **Patterns** — слоистая архитектура, Repository, DTO.
+10. **Use Case** — модель вариантов использования.
+11. **Activity** — диаграмма активности (swimlanes).
+12. **Sequence (dynamic)** — диаграмма последовательности с alt-фрагментом.
 
 ---
 
@@ -90,7 +102,7 @@
 
 ### 3.1 VIEW-CTX: Контекстное представление
 - **ID:** VIEW-CTX-001
-- **Адресуемые требования SRS:** REQ-INT-001, REQ-SEC-001, CON-04.
+- **Адресуемые требования SRS:** REQ-INT-001, REQ-SEC-001, REQ-AVAIL-001, CON-04.
 - **Описание:** Пользователь взаимодействует с настольным приложением. Все данные хранятся локально. Сетевые соединения отсутствуют.
 
 Пользователь ➔ Приложение GoalJar (UI + Services + Repositories) ➔ Локальная БД SQLite
@@ -99,7 +111,7 @@
 
 ### 3.2 VIEW-COMP: Композиция подсистем
 - **ID:** VIEW-COMP-001
-- **Адресуемые требования SRS:** REQ-MAINT-001, CON-06.
+- **Адресуемые требования SRS:** REQ-MAINT-001, REQ-REUSE-001, CON-06.
 - **Описание:** Модульная организация кодовой базы.
 
 * **finance-tracker (Parent POM)**
@@ -113,9 +125,9 @@
 - **ID:** VIEW-LOG-001
 - **Адресуемые требования SRS:** REQ-MAINT-001.
 - **Описание:** Приложение строго разделено на три слоя:
-  1. **UI Layer:** Экраны (`MainScreen`, `GoalScreen`, `GoalForm`).
-  2. **Service Layer:** Бизнес-логика (`GoalService`, `DepositService`, `ProgressCalculator`).
-  3. **Repository Layer:** Работа с БД (`GoalRepository`, `DepositRepository`).
+  1. **UI Layer:** Экраны (`MainScreen`, `GoalScreen`, `GoalForm`, `DepositForm`).
+  2. **Service Layer:** Бизнес-логика (`GoalService`, `DepositService`, `ProgressCalculator`, `MoneyUtils`, `SummaryService`, `ReminderService`, `BackupService`).
+  3. **Repository Layer:** Работа с БД (`GoalRepository`, `DepositRepository`, `ExcludedMonthRepository`).
 
 ---
 
@@ -124,35 +136,32 @@
 - **Адресуемые требования SRS:** REQ-REL-001, REQ-REL-003.
 - **Описание:** Реляционная структура данных.
 
-```sql
-CREATE TABLE goal (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    target_amount NUMERIC NOT NULL,
-    target_date DATE NOT NULL,
-    category TEXT,
-    archived BOOLEAN DEFAULT 0
-);
+Сущности и их атрибуты:
 
-CREATE TABLE deposit (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    goal_id INTEGER NOT NULL,
-    amount NUMERIC NOT NULL,
-    deposit_date DATE NOT NULL,
-    comment TEXT,
-    FOREIGN KEY(goal_id) REFERENCES goal(id) ON DELETE CASCADE
-);
+**Goal (цель)**
+- `id` — целочисленный первичный ключ, автоинкремент.
+- `name` — название цели, строка, обязательное.
+- `target_amount` — целевая сумма, денежный тип NUMERIC, обязательное.
+- `target_date` — дата достижения, тип DATE, обязательное.
+- `category` — категория, строка, опциональное.
+- `archived` — признак архивации, логический, по умолчанию false.
 
-CREATE TABLE excluded_month (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    goal_id INTEGER NOT NULL,
-    month TEXT NOT NULL, -- YYYY-MM
-    FOREIGN KEY(goal_id) REFERENCES goal(id) ON DELETE CASCADE,
-    UNIQUE(goal_id, month)
-);
-```
+**Deposit (пополнение)**
+- `id` — целочисленный первичный ключ, автоинкремент.
+- `goal_id` — внешний ключ на Goal, обязательное; при удалении цели связанные пополнения удаляются каскадно.
+- `amount` — сумма пополнения, денежный тип NUMERIC, обязательное.
+- `deposit_date` — дата пополнения, тип DATE, обязательное.
+- `comment` — комментарий, строка, опциональное.
+
+**ExcludedMonth (исключённый месяц)**
+- `id` — целочисленный первичный ключ, автоинкремент.
+- `goal_id` — внешний ключ на Goal, обязательное; при удалении цели удаляется каскадно.
+- `month` — месяц в формате `YYYY-MM`, строка, обязательное; пара (`goal_id`, `month`) уникальна.
+
+Связи: Goal 1 — N Deposit; Goal 1 — N ExcludedMonth. Удаление Goal каскадно удаляет связанные Deposit и ExcludedMonth.
 
 ---
+
 ### 3.5 VIEW-INTF: Спецификация экранов
 - **ID:** VIEW-INTF-001
 - **Адресуемые требования SRS:** REQ-INT-002, REQ-INT-003, REQ-FUNC-006.
@@ -179,28 +188,20 @@ CREATE TABLE excluded_month (
 
 ### 3.7 VIEW-ALG: Алгоритм расчета прогноза
 - **ID:** VIEW-ALG-001
-- **Адресуемые требования SRS:** REQ-FUNC-004, REQ-FUNC-013.
-- **Псевдокод алгоритма:**
+- **Адресуемые требования SRS:** REQ-FUNC-004, REQ-FUNC-013, REQ-REL-003.
+- **Описание:** Алгоритм расчёта ежемесячного взноса.
 
-```java
-public BigDecimal calculateMonthlyPlan(Goal goal, List<Deposit> deposits) {
-    BigDecimal accumulated = deposits.stream().map(Deposit::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-    BigDecimal remaining = goal.getTargetAmount().subtract(accumulated);
-    if (remaining.compareTo(BigDecimal.ZERO) <= 0) return BigDecimal.ZERO;
+Шаги алгоритма:
+1. Суммировать все пополнения по цели и получить накопленную сумму (`BigDecimal`).
+2. Вычислить остаток: целевая сумма минус накопленная.
+3. Если остаток меньше или равен нулю — вернуть ноль (цель достигнута).
+4. Вычислить общее число месяцев между текущим месяцем и месяцем целевой даты.
+5. Отфильтровать исключённые месяцы: учитываются только месяцы не раньше текущего и не позже целевой даты.
+6. Вычислить число активных месяцев = общее число месяцев минус число исключённых.
+7. Если активных месяцев меньше или равно нулю — вернуть пустой результат и показать предупреждение «Нет активных месяцев до целевой даты».
+8. Иначе разделить остаток на число активных месяцев с точностью 2 знака и округлением HALF_UP.
 
-    long totalMonths = ChronoUnit.MONTHS.between(YearMonth.now(), YearMonth.from(goal.getTargetDate()));
-    long excluded = goal.getExcludedMonths().stream()
-        .filter(m -> !m.isBefore(YearMonth.now()) && !m.isAfter(YearMonth.from(goal.getTargetDate())))
-        .count();
-    long activeMonths = totalMonths - excluded;
-
-    if (activeMonths <= 0) {
-        return null; // Показать предупреждение "Нет активных месяцев"
-    }
-
-    return remaining.divide(BigDecimal.valueOf(activeMonths), 0, RoundingMode.CEILING);
-}
-```
+Процент прогресса вычисляется как отношение накопленной суммы к целевой, умноженное на 100, с округлением до 1 знака (HALF_UP).
 
 ---
 
@@ -226,6 +227,47 @@ public BigDecimal calculateMonthlyPlan(Goal goal, List<Deposit> deposits) {
 
 ---
 
+### 3.10 VIEW-UC: Модель вариантов использования
+- **ID:** VIEW-UC-001
+- **Адресуемые требования SRS:** REQ-INT-001…007, REQ-FUNC-001…013, REQ-SEC-002.
+- **Описание:** Диаграмма вариантов использования (use-case) для системы GoalJar.
+- **Актёры:**
+  - **Пользователь (User)** — физическое лицо, работающее с GUI: создаёт цели, вносит пополнения, просматривает прогресс и сводку.
+  - **Внешний сервис курсов валют (Currency Rate Service)** — системный актор, предоставляющий курс для пересчёта суммы цели (v1.1, опционально).
+  - **Системный таймер ОС (System Timer)** — актор времени, инициирующий проверку напоминаний о пополнении.
+- **Прецеденты:** UC-1 «Создать цель», UC-2 «Внести пополнение», UC-3 «Посмотреть прогресс и историю», UC-4 «Посмотреть сводку», UC-5 «Редактировать/удалить цель», UC-6 «Экспорт в CSV», UC-7 «Настроить PIN-код (v1.1)», UC-8 «Исключить месяцы».
+- **Связи:** ассоциация (актор–прецедент), `include` (UC-1 → UC-8; UC-2 → UC-3), `extend` (UC-7 расширяет запуск приложения), обобщение (при необходимости).
+- **Диаграмма:** `docs/diagrams/use-case.png`.
+- **Детальные потоки событий:** `docs/use-cases/UC-1…UC-8.md` (краткое описание, предусловия, основной и альтернативные потоки, постусловия).
+
+---
+
+### 3.11 VIEW-ACT: Диаграмма активности
+- **ID:** VIEW-ACT-001
+- **Адресуемые требования SRS:** REQ-FUNC-003, REQ-FUNC-004, REQ-INT-003.
+- **Описание:** Диаграмма активности процесса «Внесение пополнения и пересчёт прогресса» с дорожками ответственности.
+- **Дорожки (swimlanes):**
+  - **Пользователь** — ввод суммы, даты, комментария; нажатие «Внести».
+  - **UI (JavaFX)** — отображение формы, валидация ввода, обновление шкалы и истории.
+  - **Service (DepositService, ProgressCalculator)** — валидация суммы/даты, расчёт прогресса и ежемесячного взноса.
+  - **Repository (DepositRepository, GoalRepository)** — запись пополнения в транзакции, чтение цели и истории.
+- **Ключевые узлы:** начальный узел → форма пополнения → decision «Сумма > 0 и дата не в будущем?» → (нет) сообщение об ошибке → возврат к форме; (да) сохранение → пересчёт прогресса → обновление UI → конечный узел.
+- **Диаграмма:** `docs/diagrams/activity-deposit.png`.
+
+---
+
+### 3.12 VIEW-SEQ-DYN: Диаграмма последовательности
+- **ID:** VIEW-SEQ-DYN-001
+- **Адресуемые требования SRS:** REQ-FUNC-003, REQ-FUNC-004.
+- **Описание:** Диаграмма последовательности сценария «Внесение пополнения с пересчётом прогресса».
+- **Участники (lifelines):** `GoalScreen`, `DepositService`, `DepositRepository`, `ProgressCalculator`, `Storage (SQLite)`.
+- **Сообщения:** `addDeposit(amount, date, comment)` → `validate()` → `insert(deposit)` → `recalculate(goal, deposits)` → `modelChanged()` → обновление UI.
+- **Комбинированный фрагмент `alt`:** ветка «валидные данные» — сохранение, пересчёт, обновление; ветка «невалидные данные» — возврат ошибки `Invalid amount`, состояние не изменяется.
+- **Обработка ошибок:** при исключении репозитория (повреждение файла, нет прав) контроллер транслирует понятное сообщение; модель не изменяет состояние.
+- **Диаграмма:** `docs/diagrams/sequence-deposit.png`.
+
+---
+
 ## 4. Архитектурные решения (ADR Summary)
 
 В проекте зафиксированы архитектурные решения по шаблону MADR:
@@ -235,6 +277,8 @@ public BigDecimal calculateMonthlyPlan(Goal goal, List<Deposit> deposits) {
 | **ADR-001** | Выбор графического фреймворка JavaFX для настольного клиента | proposed | REQ-INT-001, REQ-INT-004, REQ-INT-005 |
 | **ADR-002** | Использование локальной СУБД SQLite для хранения данных | proposed | REQ-INT-006, REQ-REL-001, REQ-SEC-001 |
 | **ADR-003** | Модель учёта исключённых месяцев при расчёте прогноза | proposed | REQ-FUNC-004, REQ-FUNC-013 |
+| **ADR-004** | Использование BigDecimal с режимом округления HALF_UP для денежных расчётов | proposed | REQ-REL-003, CON-05 |
+| **ADR-005** | Моделирование динамического поведения системы на языке UML 2.5 | proposed | REQ-FUNC-003, REQ-FUNC-004, REQ-FUNC-005 |
 
 Полные тексты протоколов решений приведены в каталоге `/srs/adr/`.
 
@@ -246,8 +290,53 @@ public BigDecimal calculateMonthlyPlan(Goal goal, List<Deposit> deposits) {
 
 | ID требования SRS | Наименование требования | Реализующее проектное представление SDD |
 |-------------------|-------------------------|------------------------------------------|
-| REQ-INT-001 | Структура главного окна | VIEW-CTX-001, VIEW-COMP-001 |
+| REQ-INT-001 | Структура главного окна | VIEW-CTX-001, VIEW-COMP-001, VIEW-INTF-001 |
+| REQ-INT-002 | Главный экран (сводка) | VIEW-INTF-001, VIEW-PAT-001 |
+| REQ-INT-003 | Форма цели и валидация | VIEW-INTF-001, VIEW-SEQ-001, VIEW-ACT-001 |
+| REQ-INT-004 | Доступность интерфейса | VIEW-INTF-001, VIEW-PAT-001 |
+| REQ-INT-005 | Разрешение 1024×720 | VIEW-INTF-001 |
 | REQ-INT-006 | Интерфейс локального хранилища | VIEW-INF-001, VIEW-LOG-001 |
-| REQ-FUNC-004 | Расчёт прогресса и прогноза | VIEW-ALG-001, VIEW-SEQ-001 |
-| REQ-FUNC-013 | Исключение месяцев | VIEW-INF-001, VIEW-ALG-001 |
+| REQ-INT-007 | Экспорт в CSV | VIEW-INTF-001, VIEW-PAT-001 |
+| REQ-INT-010 | Отсутствие спец. оборудования | VIEW-CTX-001, VIEW-PAT-001 |
+| REQ-INT-020 | Локальное хранилище без сети | VIEW-CTX-001, VIEW-INF-001 |
+| REQ-INT-021 | API курсов валют (v1.1) | VIEW-CTX-001, VIEW-PAT-001 |
+| REQ-FUNC-001 | Создание цели | VIEW-INTF-001, VIEW-SEQ-001, VIEW-UC-001 |
+| REQ-FUNC-002 | Редактирование/удаление цели | VIEW-INTF-001, VIEW-INF-001, VIEW-UC-001 |
+| REQ-FUNC-003 | Внесение пополнения | VIEW-SEQ-001, VIEW-SEQ-DYN-001, VIEW-ACT-001, VIEW-UC-001 |
+| REQ-FUNC-004 | Расчёт прогресса и прогноза | VIEW-ALG-001, VIEW-SEQ-001, VIEW-SEQ-DYN-001 |
+| REQ-FUNC-005 | Визуализация прогресса и вех | VIEW-INTF-001, VIEW-STAT-001, VIEW-UC-001 |
+| REQ-FUNC-006 | Сводный экран | VIEW-INTF-001, VIEW-ALG-001, VIEW-UC-001 |
+| REQ-FUNC-007 | История пополнений | VIEW-INTF-001, VIEW-INF-001, VIEW-UC-001 |
+| REQ-FUNC-008 | Пересчёт в валюту (перспектива) | VIEW-CTX-001, VIEW-PAT-001 |
+| REQ-FUNC-009 | Резервное копирование | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-FUNC-010 | Напоминание о пополнении | VIEW-ALG-001, VIEW-STAT-001, VIEW-UC-001 |
+| REQ-FUNC-013 | Исключение месяцев | VIEW-INF-001, VIEW-ALG-001, VIEW-UC-001 |
+| REQ-PERF-001 | Время запуска ≤ 3 с | VIEW-PAT-001 |
+| REQ-PERF-002 | Время отклика ≤ 1 с | VIEW-PAT-001 |
+| REQ-PERF-003 | Время построения шкалы и истории | VIEW-INTF-001, VIEW-PAT-001 |
+| REQ-PERF-004 | Использование памяти | VIEW-PAT-001 |
 | REQ-SEC-001 | Локальное хранение без сети | VIEW-CTX-001 |
+| REQ-SEC-002 | Защита входа PIN-кодом | VIEW-INTF-001, VIEW-PAT-001, VIEW-UC-001 |
+| REQ-SEC-003 | Защита от некорректных данных | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-REL-001 | Транзакционность записи | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-REL-002 | Поведение при повреждении хранилища | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-REL-003 | Корректность денежных расчётов | VIEW-ALG-001, VIEW-INF-001 |
+| REQ-AVAIL-001 | Работа без сети | VIEW-CTX-001 |
+| REQ-OBS-001 | Журналирование | VIEW-PAT-001 |
+| REQ-COMP-001 | Лицензии зависимостей | VIEW-PAT-001 |
+| REQ-COMP-002 | Стандартные форматы данных | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-INST-001 | Установка и удаление | VIEW-COMP-001, VIEW-PAT-001 |
+| REQ-BUILD-001 | Воспроизводимая сборка | VIEW-COMP-001, VIEW-PAT-001 |
+| REQ-BUILD-002 | Непрерывная интеграция | VIEW-COMP-001, VIEW-PAT-001 |
+| REQ-DIST-001 | Единый процесс, без распределённости | VIEW-CTX-001, VIEW-PAT-001 |
+| REQ-MAINT-001 | Слоистая архитектура | VIEW-COMP-001, VIEW-LOG-001, VIEW-PAT-001 |
+| REQ-MAINT-002 | Покрытие тестами | VIEW-PAT-001 |
+| REQ-MAINT-003 | Стиль кода и документация | VIEW-PAT-001 |
+| REQ-REUSE-001 | Независимость бизнес-логики от UI | VIEW-COMP-001, VIEW-PAT-001 |
+| REQ-PORT-001 | Поддерживаемые платформы | VIEW-COMP-001, VIEW-PAT-001 |
+| REQ-PORT-002 | Независимость от окружения | VIEW-COMP-001, VIEW-PAT-001 |
+| REQ-COST-001 | Нулевая стоимость лицензий | VIEW-PAT-001 |
+| REQ-DEAD-001 | Срок поставки версии 1.0 | VIEW-PAT-001 |
+| REQ-POC-001 | Прототип визуализации и хранилища | VIEW-PAT-001 |
+| REQ-CM-001 | Версионирование и журнал изменений | VIEW-PAT-001 |
+| REQ-CM-002 | Миграции схемы хранилища | VIEW-INF-001, VIEW-PAT-001 |
