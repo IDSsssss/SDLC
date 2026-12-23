@@ -2,7 +2,7 @@
 
 Для системы «Копилка целей» (GoalJar)
 
-Версия 1.4
+Версия 1.5
 
 Подготовил(а): IDSsssss
 
@@ -17,7 +17,7 @@
   * [1.4 Ссылки](#14-ссылки)
 * [2. Обзор дизайна](#2-обзор-дизайна)
   * [2.1 Задачи стейкхолдеров](#21-задачи-стейкхолдеров)
-  * [2.2 Выбранные точки зрения (9 Viewpoints)](#22-выбранные-точки-зрения-9-viewpoints)
+  * [2.2 Выбранные точки зрения (15 Viewpoints)](#22-выбранные-точки-зрения-15-viewpoints)
 * [3. Проектные представления (Design Views)](#3-проектные-представления-design-views)
   * [3.1 VIEW-CTX: Контекстное представление](#31-view-ctx-контекстное-представление)
   * [3.2 VIEW-COMP: Композиция подсистем](#32-view-comp-композиция-подсистем)
@@ -31,6 +31,9 @@
   * [3.10 VIEW-UC: Модель вариантов использования](#310-view-uc-модель-вариантов-использования)
   * [3.11 VIEW-ACT: Диаграмма активности](#311-view-act-диаграмма-активности)
   * [3.12 VIEW-SEQ-DYN: Диаграмма последовательности](#312-view-seq-dyn-диаграмма-последовательности)
+  * [3.13 VIEW-CLASS: Диаграмма классов](#313-view-class-диаграмма-классов)
+  * [3.14 VIEW-COMP-DIAG: Диаграмма компонентов](#314-view-comp-diag-диаграмма-компонентов)
+  * [3.15 VIEW-DEPLOY: Диаграмма развёртывания](#315-view-deploy-диаграмма-развёртывания)
 * [4. Архитектурные решения (ADR Summary)](#4-архитектурные-решения-adr-summary)
 * [5. Приложения](#5-приложения)
 
@@ -39,7 +42,7 @@
 ## 1. Введение
 
 ### 1.1 Назначение документа
-Настоящий документ Software Design Description (SDD) представляет архитектурное и детальное проектное описание программного продукта «Копилка целей» (GoalJar). Документ разработан в соответствии со стандартом IEEE 1016-2009 и определяет **КАК** реализуются требования, зафиксированные в согласованном документе SRS v0.3.2.
+Настоящий документ Software Design Description (SDD) представляет архитектурное и детальное проектное описание программного продукта «Копилка целей» (GoalJar). Документ разработан в соответствии со стандартом IEEE 1016-2009 и определяет **КАК** реализуются требования, зафиксированные в согласованном документе SRS v0.3.3.
 Целевая аудитория: разработчики Desktop (Java/JavaFX), инженеры по качеству (QA), системные администраторы и Заказчик проекта.
 
 ### 1.2 Область применения
@@ -59,16 +62,18 @@
 | SQLite | Встраиваемая реляционная СУБД |
 | UC | Use Case — вариант использования (прецедент) |
 | FURPS+ | Модель классификации нефункциональных требований |
+| UML | Unified Modeling Language — унифицированный язык моделирования |
 
 ### 1.4 Ссылки
 1. IEEE Std 1016-2009: IEEE Standard for Information Technology — Systems Design — Software Design Descriptions.
 2. ISO/IEC/IEEE 42010:2011: Systems and software engineering — Architecture description.
-3. SRS: «Копилка целей», Спецификация требований к ПО v0.3.2 (`/srs/srs.md`).
+3. SRS: «Копилка целей», Спецификация требований к ПО v0.3.3 (`/srs/srs.md`).
 4. ADR: Протоколы архитектурных решений (`/srs/adr/`).
 5. Глоссарий проекта (`/docs/glossary.md`).
 6. Дополнительные спецификации FURPS+ (`/docs/supplementary-specifications.md`).
 7. Описания прецедентов (`/docs/use-cases/`).
-8. UML-диаграммы (`/docs/diagrams/`).
+8. UML-диаграммы динамического поведения (`/docs/diagrams/`).
+9. UML-диаграммы статической структуры (`/docs/uml/`).
 
 ---
 
@@ -80,9 +85,9 @@
 |-------------|----------------------------|---------------------------------------------|
 | **Заказчик (Product Owner)** | Точность прогноза с учётом исключённых месяцев, мотивация пользователя (вехи) | VIEW-CTX, VIEW-ALG, VIEW-STAT, VIEW-UC |
 | **Пользователи** | Быстрый запуск, локальная безопасность, наглядный прогресс | VIEW-INTF, VIEW-SEQ-DYN, VIEW-PAT |
-| **Команда разработки** | Модульность, разделение ответственности, четкие контракты | VIEW-COMP, VIEW-LOG, VIEW-PAT, VIEW-ACT |
+| **Команда разработки** | Модульность, разделение ответственности, четкие контракты | VIEW-COMP, VIEW-LOG, VIEW-PAT, VIEW-ACT, VIEW-CLASS, VIEW-COMP-DIAG, VIEW-DEPLOY |
 
-### 2.2 Выбранные точки зрения (12 Viewpoints)
+### 2.2 Выбранные точки зрения (15 Viewpoints)
 1. **Context** — внешние границы (локальное приложение).
 2. **Composition** — слои и модули.
 3. **Logical** — доменные классы и сервисы.
@@ -95,6 +100,9 @@
 10. **Use Case** — модель вариантов использования.
 11. **Activity** — диаграмма активности (swimlanes).
 12. **Sequence (dynamic)** — диаграмма последовательности с alt-фрагментом.
+13. **Class** — диаграмма классов (атрибуты, операции, связи).
+14. **Component** — диаграмма компонентов (подсистемы, порты, интерфейсы).
+15. **Deployment** — диаграмма развёртывания (узлы, артефакты, манифестация).
 
 ---
 
@@ -238,7 +246,7 @@
 - **Прецеденты:** UC-1 «Создать цель», UC-2 «Внести пополнение», UC-3 «Посмотреть прогресс и историю», UC-4 «Посмотреть сводку», UC-5 «Редактировать/удалить цель», UC-6 «Экспорт в CSV», UC-7 «Настроить PIN-код (v1.1)», UC-8 «Исключить месяцы».
 - **Связи:** ассоциация (актор–прецедент), `include` (UC-1 → UC-8; UC-2 → UC-3), `extend` (UC-7 расширяет запуск приложения), обобщение (при необходимости).
 - **Диаграмма:** `docs/diagrams/use-case.png`.
-- **Детальные потоки событий:** `docs/use-cases/UC-1…UC-8.md` (краткое описание, предусловия, основной и альтернативные потоки, постусловия).
+- **Детальные потоки событий:** `docs/use-cases/UC-1…UC-8.md`.
 
 ---
 
@@ -246,12 +254,8 @@
 - **ID:** VIEW-ACT-001
 - **Адресуемые требования SRS:** REQ-FUNC-003, REQ-FUNC-004, REQ-INT-003.
 - **Описание:** Диаграмма активности процесса «Внесение пополнения и пересчёт прогресса» с дорожками ответственности.
-- **Дорожки (swimlanes):**
-  - **Пользователь** — ввод суммы, даты, комментария; нажатие «Внести».
-  - **UI (JavaFX)** — отображение формы, валидация ввода, обновление шкалы и истории.
-  - **Service (DepositService, ProgressCalculator)** — валидация суммы/даты, расчёт прогресса и ежемесячного взноса.
-  - **Repository (DepositRepository, GoalRepository)** — запись пополнения в транзакции, чтение цели и истории.
-- **Ключевые узлы:** начальный узел → форма пополнения → decision «Сумма > 0 и дата не в будущем?» → (нет) сообщение об ошибке → возврат к форме; (да) сохранение → пересчёт прогресса → обновление UI → конечный узел.
+- **Дорожки (swimlanes):** Пользователь, Графический интерфейс, GoalService, Repository.
+- **Ключевые узлы:** начальный узел → форма пополнения → decision «Сумма > 0?» → (нет) сообщение об ошибке → «Конец»; (да) сохранение → пересчёт прогресса → проверка вех → обновление UI → «Конец».
 - **Диаграмма:** `docs/diagrams/activity-deposit.png`.
 
 ---
@@ -260,11 +264,41 @@
 - **ID:** VIEW-SEQ-DYN-001
 - **Адресуемые требования SRS:** REQ-FUNC-003, REQ-FUNC-004.
 - **Описание:** Диаграмма последовательности сценария «Внесение пополнения с пересчётом прогресса».
-- **Участники (lifelines):** `GoalScreen`, `DepositService`, `DepositRepository`, `ProgressCalculator`, `Storage (SQLite)`.
-- **Сообщения:** `addDeposit(amount, date, comment)` → `validate()` → `insert(deposit)` → `recalculate(goal, deposits)` → `modelChanged()` → обновление UI.
+- **Участники (lifelines):** `GoalScreen`, `GoalController`, `GoalModel`, `Repository`, `Storage`.
+- **Сообщения:** `clickDeposit(goalId)` → `onDeposit(goalId, amount, date)` → `processDeposit(goalId, amount)` → `validate(amount, date)` → `saveDeposit(...)` → `INSERT deposit` → `saved` → `recalculateProgress()` → `checkMilestones()` → `modelChanged()` → `updateView()` → `updateProgressBar()` → `showMessage()`.
 - **Комбинированный фрагмент `alt`:** ветка «валидные данные» — сохранение, пересчёт, обновление; ветка «невалидные данные» — возврат ошибки `Invalid amount`, состояние не изменяется.
-- **Обработка ошибок:** при исключении репозитория (повреждение файла, нет прав) контроллер транслирует понятное сообщение; модель не изменяет состояние.
+- **Обработка ошибок:** при исключении репозитория контроллер транслирует понятное сообщение; модель не изменяет состояние.
 - **Диаграмма:** `docs/diagrams/sequence-deposit.png`.
+
+---
+
+### 3.13 VIEW-CLASS: Диаграмма классов
+- **ID:** VIEW-CLASS-001
+- **Адресуемые требования SRS:** REQ-FUNC-001…013, REQ-INT-001…007, REQ-MAINT-001.
+- **Описание:** Диаграмма классов UML 2.5 для GoalJar. Классы распределены по пакетам `goaljar` (Main), `goaljar.controller` (GoalController), `goaljar.model` (Goal, Deposit, GoalModel, SaveManager, ModelListener), `goaljar.view` (MainFrame, SummaryPanel, GoalPanel).
+- **Атрибуты и операции:** указаны области видимости (`+`, `-`, `#`), типы (`UUID`, `String`, `BigDecimal`, `LocalDate`), сигнатуры конструкторов и производных операций.
+- **Отношения:** композиция (`GoalModel` → `Goal`, `Deposit`), агрегация (`GoalController` → `SaveManager`), реализация интерфейса (`MainFrame` → `ModelListener`), направленные ассоциации (`GoalController` → `GoalModel`; `GoalModel` → `ModelListener`), зависимости (`Main` → `GoalController`, `MainFrame`; `SaveManager` → `GoalModel`).
+- **Диаграмма:** `docs/uml/class-diagram.png`; исходник `docs/uml/class-diagram.puml`.
+
+---
+
+### 3.14 VIEW-COMP-DIAG: Диаграмма компонентов
+- **ID:** VIEW-COMP-DIAG-001
+- **Адресуемые требования SRS:** REQ-MAINT-001, REQ-REUSE-001, REQ-INT-006.
+- **Описание:** Диаграмма компонентов UML 2.5. Три подсистемы (`goaljar.view`, `goaljar.controller`, `goaljar.model & services`) с секциями внутренней структуры, портами и интерфейсами.
+- **Интерфейсы:** `IUserActions` (view → controller), `IModelObserver` (controller → view), `IGoalCore & IPersistence` (controller → model & services), `IFileStorage` (model & services → файловая система).
+- **Коннекторы:** сборочные (ball-and-socket) и делегирования (внешний порт → внутренний компонент).
+- **Диаграмма:** `docs/uml/component-diagram.png`; исходник `docs/uml/component-diagram.puml`.
+
+---
+
+### 3.15 VIEW-DEPLOY: Диаграмма развёртывания
+- **ID:** VIEW-DEPLOY-001
+- **Адресуемые требования SRS:** REQ-INST-001, REQ-PORT-001, REQ-DIST-001, REQ-INT-006.
+- **Описание:** Диаграмма развёртывания UML 2.5. Узел «device» — ПК пользователя (Windows/Linux/macOS); среды выполнения «executionEnvironment» — JVM (JRE 17 LTS) и локальная файловая система (`~/.goaljar/`).
+- **Артефакты:** `goaljar.jar` (внутри — каталоги `goaljar` с `model.jar`, `controller.jar`, `view.jar` и `resources` с иконками/стилями), `goals.db` (SQLite) и `goals.db.bak` (резервная копия).
+- **Связи:** манифестация (`manifest`) от физических артефактов к логическим компонентам (`GoalModel`, `SaveManager`); локальный канал ввода-вывода (`I/O`).
+- **Диаграмма:** `docs/uml/deployment-diagram.png`; исходник `docs/uml/deployment-diagram.puml`.
 
 ---
 
@@ -279,6 +313,7 @@
 | **ADR-003** | Модель учёта исключённых месяцев при расчёте прогноза | proposed | REQ-FUNC-004, REQ-FUNC-013 |
 | **ADR-004** | Использование BigDecimal с режимом округления HALF_UP для денежных расчётов | proposed | REQ-REL-003, CON-05 |
 | **ADR-005** | Моделирование динамического поведения системы на языке UML 2.5 | proposed | REQ-FUNC-003, REQ-FUNC-004, REQ-FUNC-005 |
+| **ADR-006** | Моделирование статической структуры системы на языке UML 2.5 | proposed | REQ-MAINT-001, REQ-INST-001, REQ-PORT-001 |
 
 Полные тексты протоколов решений приведены в каталоге `/srs/adr/`.
 
@@ -290,27 +325,27 @@
 
 | ID требования SRS | Наименование требования | Реализующее проектное представление SDD |
 |-------------------|-------------------------|------------------------------------------|
-| REQ-INT-001 | Структура главного окна | VIEW-CTX-001, VIEW-COMP-001, VIEW-INTF-001 |
-| REQ-INT-002 | Главный экран (сводка) | VIEW-INTF-001, VIEW-PAT-001 |
-| REQ-INT-003 | Форма цели и валидация | VIEW-INTF-001, VIEW-SEQ-001, VIEW-ACT-001 |
+| REQ-INT-001 | Структура главного окна | VIEW-CTX-001, VIEW-COMP-001, VIEW-INTF-001, VIEW-CLASS-001 |
+| REQ-INT-002 | Главный экран (сводка) | VIEW-INTF-001, VIEW-PAT-001, VIEW-CLASS-001 |
+| REQ-INT-003 | Форма цели и валидация | VIEW-INTF-001, VIEW-SEQ-001, VIEW-ACT-001, VIEW-CLASS-001 |
 | REQ-INT-004 | Доступность интерфейса | VIEW-INTF-001, VIEW-PAT-001 |
 | REQ-INT-005 | Разрешение 1024×720 | VIEW-INTF-001 |
-| REQ-INT-006 | Интерфейс локального хранилища | VIEW-INF-001, VIEW-LOG-001 |
+| REQ-INT-006 | Интерфейс локального хранилища | VIEW-INF-001, VIEW-LOG-001, VIEW-COMP-DIAG-001, VIEW-DEPLOY-001 |
 | REQ-INT-007 | Экспорт в CSV | VIEW-INTF-001, VIEW-PAT-001 |
-| REQ-INT-010 | Отсутствие спец. оборудования | VIEW-CTX-001, VIEW-PAT-001 |
-| REQ-INT-020 | Локальное хранилище без сети | VIEW-CTX-001, VIEW-INF-001 |
+| REQ-INT-010 | Отсутствие спец. оборудования | VIEW-CTX-001, VIEW-PAT-001, VIEW-DEPLOY-001 |
+| REQ-INT-020 | Локальное хранилище без сети | VIEW-CTX-001, VIEW-INF-001, VIEW-COMP-DIAG-001 |
 | REQ-INT-021 | API курсов валют (v1.1) | VIEW-CTX-001, VIEW-PAT-001 |
-| REQ-FUNC-001 | Создание цели | VIEW-INTF-001, VIEW-SEQ-001, VIEW-UC-001 |
-| REQ-FUNC-002 | Редактирование/удаление цели | VIEW-INTF-001, VIEW-INF-001, VIEW-UC-001 |
-| REQ-FUNC-003 | Внесение пополнения | VIEW-SEQ-001, VIEW-SEQ-DYN-001, VIEW-ACT-001, VIEW-UC-001 |
-| REQ-FUNC-004 | Расчёт прогресса и прогноза | VIEW-ALG-001, VIEW-SEQ-001, VIEW-SEQ-DYN-001 |
-| REQ-FUNC-005 | Визуализация прогресса и вех | VIEW-INTF-001, VIEW-STAT-001, VIEW-UC-001 |
-| REQ-FUNC-006 | Сводный экран | VIEW-INTF-001, VIEW-ALG-001, VIEW-UC-001 |
-| REQ-FUNC-007 | История пополнений | VIEW-INTF-001, VIEW-INF-001, VIEW-UC-001 |
+| REQ-FUNC-001 | Создание цели | VIEW-INTF-001, VIEW-SEQ-001, VIEW-UC-001, VIEW-CLASS-001 |
+| REQ-FUNC-002 | Редактирование/удаление цели | VIEW-INTF-001, VIEW-INF-001, VIEW-UC-001, VIEW-CLASS-001 |
+| REQ-FUNC-003 | Внесение пополнения | VIEW-SEQ-001, VIEW-SEQ-DYN-001, VIEW-ACT-001, VIEW-UC-001, VIEW-CLASS-001 |
+| REQ-FUNC-004 | Расчёт прогресса и прогноза | VIEW-ALG-001, VIEW-SEQ-001, VIEW-SEQ-DYN-001, VIEW-CLASS-001 |
+| REQ-FUNC-005 | Визуализация прогресса и вех | VIEW-INTF-001, VIEW-STAT-001, VIEW-UC-001, VIEW-CLASS-001 |
+| REQ-FUNC-006 | Сводный экран | VIEW-INTF-001, VIEW-ALG-001, VIEW-UC-001, VIEW-CLASS-001 |
+| REQ-FUNC-007 | История пополнений | VIEW-INTF-001, VIEW-INF-001, VIEW-UC-001, VIEW-CLASS-001 |
 | REQ-FUNC-008 | Пересчёт в валюту (перспектива) | VIEW-CTX-001, VIEW-PAT-001 |
-| REQ-FUNC-009 | Резервное копирование | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-FUNC-009 | Резервное копирование | VIEW-INF-001, VIEW-PAT-001, VIEW-CLASS-001 |
 | REQ-FUNC-010 | Напоминание о пополнении | VIEW-ALG-001, VIEW-STAT-001, VIEW-UC-001 |
-| REQ-FUNC-013 | Исключение месяцев | VIEW-INF-001, VIEW-ALG-001, VIEW-UC-001 |
+| REQ-FUNC-013 | Исключение месяцев | VIEW-INF-001, VIEW-ALG-001, VIEW-UC-001, VIEW-CLASS-001 |
 | REQ-PERF-001 | Время запуска ≤ 3 с | VIEW-PAT-001 |
 | REQ-PERF-002 | Время отклика ≤ 1 с | VIEW-PAT-001 |
 | REQ-PERF-003 | Время построения шкалы и истории | VIEW-INTF-001, VIEW-PAT-001 |
@@ -318,22 +353,22 @@
 | REQ-SEC-001 | Локальное хранение без сети | VIEW-CTX-001 |
 | REQ-SEC-002 | Защита входа PIN-кодом | VIEW-INTF-001, VIEW-PAT-001, VIEW-UC-001 |
 | REQ-SEC-003 | Защита от некорректных данных | VIEW-INF-001, VIEW-PAT-001 |
-| REQ-REL-001 | Транзакционность записи | VIEW-INF-001, VIEW-PAT-001 |
+| REQ-REL-001 | Транзакционность записи | VIEW-INF-001, VIEW-PAT-001, VIEW-COMP-DIAG-001 |
 | REQ-REL-002 | Поведение при повреждении хранилища | VIEW-INF-001, VIEW-PAT-001 |
-| REQ-REL-003 | Корректность денежных расчётов | VIEW-ALG-001, VIEW-INF-001 |
+| REQ-REL-003 | Корректность денежных расчётов | VIEW-ALG-001, VIEW-INF-001, VIEW-CLASS-001 |
 | REQ-AVAIL-001 | Работа без сети | VIEW-CTX-001 |
 | REQ-OBS-001 | Журналирование | VIEW-PAT-001 |
 | REQ-COMP-001 | Лицензии зависимостей | VIEW-PAT-001 |
 | REQ-COMP-002 | Стандартные форматы данных | VIEW-INF-001, VIEW-PAT-001 |
-| REQ-INST-001 | Установка и удаление | VIEW-COMP-001, VIEW-PAT-001 |
+| REQ-INST-001 | Установка и удаление | VIEW-COMP-001, VIEW-PAT-001, VIEW-DEPLOY-001 |
 | REQ-BUILD-001 | Воспроизводимая сборка | VIEW-COMP-001, VIEW-PAT-001 |
 | REQ-BUILD-002 | Непрерывная интеграция | VIEW-COMP-001, VIEW-PAT-001 |
-| REQ-DIST-001 | Единый процесс, без распределённости | VIEW-CTX-001, VIEW-PAT-001 |
-| REQ-MAINT-001 | Слоистая архитектура | VIEW-COMP-001, VIEW-LOG-001, VIEW-PAT-001 |
+| REQ-DIST-001 | Единый процесс, без распределённости | VIEW-CTX-001, VIEW-PAT-001, VIEW-DEPLOY-001 |
+| REQ-MAINT-001 | Слоистая архитектура | VIEW-COMP-001, VIEW-LOG-001, VIEW-PAT-001, VIEW-CLASS-001, VIEW-COMP-DIAG-001 |
 | REQ-MAINT-002 | Покрытие тестами | VIEW-PAT-001 |
 | REQ-MAINT-003 | Стиль кода и документация | VIEW-PAT-001 |
-| REQ-REUSE-001 | Независимость бизнес-логики от UI | VIEW-COMP-001, VIEW-PAT-001 |
-| REQ-PORT-001 | Поддерживаемые платформы | VIEW-COMP-001, VIEW-PAT-001 |
+| REQ-REUSE-001 | Независимость бизнес-логики от UI | VIEW-COMP-001, VIEW-PAT-001, VIEW-COMP-DIAG-001 |
+| REQ-PORT-001 | Поддерживаемые платформы | VIEW-COMP-001, VIEW-PAT-001, VIEW-DEPLOY-001 |
 | REQ-PORT-002 | Независимость от окружения | VIEW-COMP-001, VIEW-PAT-001 |
 | REQ-COST-001 | Нулевая стоимость лицензий | VIEW-PAT-001 |
 | REQ-DEAD-001 | Срок поставки версии 1.0 | VIEW-PAT-001 |
